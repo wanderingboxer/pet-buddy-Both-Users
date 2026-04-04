@@ -1,0 +1,8 @@
+{
+  "name": "Pet Buddy",
+  "description": "An India-first pet health and adoption companion featuring vaccination tracking, health record vault, AI-powered health assistant, and a community marketplace.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

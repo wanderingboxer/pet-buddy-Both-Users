@@ -1,0 +1,16 @@
+﻿components/PetCard.tsx(3,21): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+services/geminiService.ts(3,60): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+src/pages/clinic/Appointments.tsx(124,40): error TS2339: Property 'map' does not exist on type 'unknown'.
+src/pages/pet-parent/VetDirectory.tsx(57,17): error TS2322: Type '"secondary"' is not assignable to type '"primary" | "referred" | "visited"'.
+views/AIChat.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
+views/AIChat.tsx(4,21): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+views/Dashboard.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
+views/Dashboard.tsx(4,36): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+views/HealthTips.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
+views/HealthTips.tsx(4,26): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+views/HealthVault.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
+views/HealthVault.tsx(4,47): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+views/Login.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
+views/PetsList.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
+views/PetsList.tsx(4,38): error TS2307: Cannot find module '../types' or its corresponding type declarations.
+views/Profile.tsx(3,20): error TS2307: Cannot find module '../store' or its corresponding type declarations.
