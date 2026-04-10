@@ -1,0 +1,520 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum UserRole {
+  PET_PARENT
+  VET_ADMIN
+  CLINIC_STAFF
+  ADMIN
+}
+
+enum Species {
+  DOG
+  CAT
+  OTHER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum ReminderType {
+  VACCINE
+  DEWORMING
+  CHECKUP
+  MEDICATION
+  GROOMING
+  OTHER
+}
+
+enum ReminderStatus {
+  PENDING
+  DONE
+  SNOOZED
+}
+
+enum RecurFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum RecordType {
+  PRESCRIPTION
+  LAB_REPORT
+  BILL
+  VACCINATION
+  OTHER
+}
+
+enum RecordSource {
+  UPLOAD
+  CLINIC_ENTRY
+}
+
+enum RelationshipType {
+  PRIMARY
+  REFERRED
+  VISITED
+}
+
+enum StaffRole {
+  DOCTOR
+  RECEPTIONIST
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentType {
+  CONSULTATION
+  SUBSCRIPTION
+  GROOMING
+  OTHER
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  TRIALING
+}
+
+// ─────────────────────────────────────────────
+// CORE MODELS
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(PET_PARENT)
+  avatarUrl    String?
+  city         String?
+  phone        String?
+  fcmToken     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedPets        Pet[]           @relation("PetOwner")
+  ownedClinic      Clinic?         @relation("ClinicOwner")
+  clinicStaff      ClinicStaff[]
+  createdReminders Reminder[]      @relation("ReminderCreator")
+  communityPosts   CommunityPost[]
+  sentMessages     Message[]       @relation("MessageSender")
+  receivedMessages Message[]       @relation("MessageReceiver")
+  refreshTokens    RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Clinic {
+  id           String  @id @default(cuid())
+  ownerUserId  String  @unique
+  name         String
+  city         String
+  area         String?
+  address      String?
+  phone        String
+  is24x7       Boolean @default(false)
+  hasEmergency Boolean @default(false)
+  description  String?
+  imageUrls    String[]
+  rating       Float   @default(0)
+  reviewCount  Int     @default(0)
+  services     String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  owner        User                @relation("ClinicOwner", fields: [ownerUserId], references: [id])
+  staff        ClinicStaff[]
+  petLinks     PetClinicLink[]
+  appointments Appointment[]
+  reminders    Reminder[]
+  healthRecords HealthRecord[]
+  subscription  ClinicSubscription?
+  inventory    InventoryItem[]
+  consultations Consultation[]
+}
+
+model ClinicStaff {
+  id       String    @id @default(cuid())
+  clinicId String
+  userId   String
+  role     StaffRole
+
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([clinicId, userId])
+}
+
+model ClinicSubscription {
+  id          String             @id @default(cuid())
+  clinicId    String             @unique
+  planId      String
+  status      SubscriptionStatus @default(TRIALING)
+  periodStart DateTime
+  periodEnd   DateTime
+
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// PET MODELS
+// ─────────────────────────────────────────────
+
+model Pet {
+  id                String    @id @default(cuid())
+  ownerUserId       String
+  name              String
+  species           Species
+  breed             String
+  dateOfBirth       DateTime?
+  sex               Gender
+  weight            Float
+  avatarUrl         String?
+  knownAllergies    String[]
+  chronicConditions String[]
+  microchipId       String?
+  primaryClinicId   String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  owner         User            @relation("PetOwner", fields: [ownerUserId], references: [id])
+  clinicLinks   PetClinicLink[]
+  appointments  Appointment[]
+  reminders     Reminder[]
+  healthRecords HealthRecord[]
+  medications   Medication[]
+  consultations Consultation[]
+  weightLogs    WeightLog[]
+  vaccinations  Vaccination[]
+}
+
+model PetClinicLink {
+  id               String           @id @default(cuid())
+  petId            String
+  clinicId         String
+  relationshipType RelationshipType @default(VISITED)
+  linkedAt         DateTime         @default(now())
+
+  pet    Pet    @relation(fields: [petId], references: [id])
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+
+  @@unique([petId, clinicId])
+}
+
+model WeightLog {
+  id         String   @id @default(cuid())
+  petId      String
+  weight     Float
+  recordedAt DateTime
+  notes      String?
+
+  pet Pet @relation(fields: [petId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// MEDICAL MODELS
+// ─────────────────────────────────────────────
+
+model Appointment {
+  id        String            @id @default(cuid())
+  petId     String
+  clinicId  String
+  vetUserId String?
+  datetime  DateTime
+  reason    String
+  status    AppointmentStatus @default(PENDING)
+  notes     String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  pet          Pet           @relation(fields: [petId], references: [id])
+  clinic       Clinic        @relation(fields: [clinicId], references: [id])
+  consultation Consultation?
+}
+
+model Consultation {
+  id             String    @id @default(cuid())
+  appointmentId  String    @unique
+  petId          String
+  clinicId       String
+  vetUserId      String
+  date           DateTime  @default(now())
+  chiefComplaint String
+  clinicalNotes  String
+  diagnosis      String
+  treatmentPlan  String
+  followUpDate   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  appointment   Appointment    @relation(fields: [appointmentId], references: [id])
+  pet           Pet            @relation(fields: [petId], references: [id])
+  clinic        Clinic         @relation(fields: [clinicId], references: [id])
+  prescriptions Prescription[]
+}
+
+model Prescription {
+  id             String  @id @default(cuid())
+  consultationId String
+  medicationName String
+  dosage         String
+  frequency      String
+  duration       String
+  instructions   String?
+  pdfUrl         String?
+
+  consultation Consultation @relation(fields: [consultationId], references: [id])
+}
+
+model HealthRecord {
+  id          String       @id @default(cuid())
+  petId       String
+  clinicId    String?
+  clinicName  String?
+  type        RecordType
+  date        DateTime
+  title       String
+  fileUrl     String
+  fileKey     String?
+  aiSummary   String?
+  aiRiskFlags String[]
+  source      RecordSource @default(UPLOAD)
+  createdAt   DateTime     @default(now())
+
+  pet    Pet     @relation(fields: [petId], references: [id])
+  clinic Clinic? @relation(fields: [clinicId], references: [id])
+}
+
+model Vaccination {
+  id              String    @id @default(cuid())
+  petId           String
+  clinicId        String?
+  vaccineName     String
+  batchNo         String?
+  dateGiven       DateTime
+  nextDueDate     DateTime?
+  certificateUrl  String?
+  administeredBy  String?
+  createdAt       DateTime  @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id])
+}
+
+model Medication {
+  id           String    @id @default(cuid())
+  petId        String
+  clinicId     String?
+  name         String
+  dosage       String
+  frequency    String
+  startDate    DateTime
+  endDate      DateTime?
+  instructions String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id])
+}
+
+model Reminder {
+  id              String          @id @default(cuid())
+  petId           String
+  clinicId        String?
+  title           String
+  type            ReminderType
+  dueAt           DateTime
+  status          ReminderStatus  @default(PENDING)
+  createdByUserId String
+  notes           String?
+  isRecurring     Boolean         @default(false)
+  frequency       RecurFrequency?
+  createdAt       DateTime        @default(now())
+
+  pet       Pet     @relation(fields: [petId], references: [id])
+  clinic    Clinic? @relation(fields: [clinicId], references: [id])
+  createdBy User    @relation("ReminderCreator", fields: [createdByUserId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// INVENTORY MODELS
+// ─────────────────────────────────────────────
+
+model InventoryItem {
+  id           String    @id @default(cuid())
+  clinicId     String
+  name         String
+  barcode      String?   @unique
+  sku          String?
+  category     String
+  quantity     Int       @default(0)
+  unit         String    @default("units")
+  reorderLevel Int       @default(10)
+  costPrice    Float?
+  sellingPrice Float?
+  expiryDate   DateTime?
+  supplier     String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  clinic    Clinic              @relation(fields: [clinicId], references: [id])
+  movements InventoryMovement[]
+}
+
+model InventoryMovement {
+  id        String       @id @default(cuid())
+  itemId    String
+  type      MovementType
+  quantity  Int
+  reason    String?
+  createdAt DateTime     @default(now())
+
+  item InventoryItem @relation(fields: [itemId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// PAYMENT MODELS
+// ─────────────────────────────────────────────
+
+model Payment {
+  id                String        @id @default(cuid())
+  clinicId          String
+  petParentId       String?
+  amount            Float
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  description       String
+  type              PaymentType
+  createdAt         DateTime      @default(now())
+}
+
+// ─────────────────────────────────────────────
+// MESSAGING MODELS
+// ─────────────────────────────────────────────
+
+model Conversation {
+  id        String   @id @default(cuid())
+  petId     String
+  clinicId  String
+  createdAt DateTime @default(now())
+
+  messages Message[]
+
+  @@unique([petId, clinicId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  receiverId     String
+  text           String
+  fileUrl        String?
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+  receiver     User         @relation("MessageReceiver", fields: [receiverId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// COMMUNITY & BLOG
+// ─────────────────────────────────────────────
+
+model CommunityPost {
+  id           String   @id @default(cuid())
+  authorUserId String
+  city         String
+  title        String
+  body         String
+  tags         String[]
+  likes        Int      @default(0)
+  imageUrl     String?
+  createdAt    DateTime @default(now())
+
+  author   User               @relation(fields: [authorUserId], references: [id])
+  comments CommunityComment[]
+}
+
+model CommunityComment {
+  id           String   @id @default(cuid())
+  postId       String
+  authorUserId String
+  body         String
+  createdAt    DateTime @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id])
+}
+
+model AdoptionListing {
+  id           String   @id @default(cuid())
+  shelterName  String
+  city         String
+  petName      String
+  species      Species
+  breed        String?
+  age          String
+  gender       Gender
+  description  String
+  contactPhone String
+  images       String[]
+  status       String   @default("available")
+  postedAt     DateTime @default(now())
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  summary     String
+  body        String
+  city        String?
+  tags        String[]
+  authorName  String
+  coverImage  String
+  publishedAt DateTime @default(now())
+}

@@ -3,7 +3,8 @@ import { Outlet, NavLink, useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import {
     LayoutDashboard, PawPrint, FileText, Users, Heart,
-    Menu, X, LogOut, Bell, Sparkles, Stethoscope, ChevronRight
+    Menu, X, LogOut, Bell, Sparkles, Stethoscope, ChevronRight,
+    ShieldCheck, Pill, MessageCircle
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -12,6 +13,9 @@ const navItems = [
     { name: 'My Pets', path: '/app/pets', icon: PawPrint, end: false },
     { name: 'Reminders', path: '/app/reminders', icon: Bell, end: false },
     { name: 'Health Vault', path: '/app/health', icon: FileText, end: false },
+    { name: 'Vaccinations', path: '/app/vaccinations', icon: ShieldCheck, end: false },
+    { name: 'Medications', path: '/app/medications', icon: Pill, end: false },
+    { name: 'Messages', path: '/app/messages', icon: MessageCircle, end: false },
     { name: 'AI Chat', path: '/app/ai-chat', icon: Sparkles, end: false },
     { name: 'Community', path: '/app/community', icon: Users, end: false },
     { name: 'Adoption', path: '/app/adoption', icon: Heart, end: false },
@@ -23,7 +27,7 @@ const mobileNavItems = [
     { name: 'Home', path: '/app', icon: LayoutDashboard, end: true },
     { name: 'Pets', path: '/app/pets', icon: PawPrint, end: false },
     { name: 'Reminders', path: '/app/reminders', icon: Bell, end: false },
-    { name: 'Vault', path: '/app/health', icon: FileText, end: false },
+    { name: 'Messages', path: '/app/messages', icon: MessageCircle, end: false },
     { name: 'AI Chat', path: '/app/ai-chat', icon: Sparkles, end: false },
 ];
 

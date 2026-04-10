@@ -1,66 +1,76 @@
+import axios from 'axios';
 import { User, UserRole } from '../types';
-import { api } from './api';
-
-// Role-specific keys so vet and pet parent sessions never overwrite each other
-const KEY_PARENT = 'pb_session_parent';
-const KEY_VET = 'pb_session_vet';
-
-const keyForRole = (role: UserRole): string =>
-    role === 'pet_parent' || role === 'admin' ? KEY_PARENT : KEY_VET;
+import { setAccessToken, getAccessToken } from './apiClient';
 
 export const authService = {
 
     login: async (email: string, password: string): Promise<User> => {
-        const user = await api.getUserByEmail(email);
-        if (!user) throw new Error('User not found');
-        if (user.password !== password) throw new Error('Invalid password');
-
-        localStorage.setItem(keyForRole(user.role), JSON.stringify(user));
-        return user;
+        const { data } = await axios.post('/api/auth/login', { email, password }, { withCredentials: true });
+        setAccessToken(data.accessToken);
+        return data.user;
     },
 
     signup: async (name: string, email: string, password: string, role: UserRole, city: string): Promise<User> => {
-        const existing = await api.getUserByEmail(email);
-        if (existing) throw new Error('Email already registered');
-
-        const newUser = await api.createUser({
-            name, email, password, role, city,
-            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`
-        });
-
-        localStorage.setItem(keyForRole(newUser.role), JSON.stringify(newUser));
-        return newUser;
+        // Map frontend roles to backend enum values
+        const backendRole = role === 'pet_parent' ? 'PET_PARENT' : 'VET_ADMIN';
+        const { data } = await axios.post('/api/auth/register', { name, email, password, role: backendRole, city }, { withCredentials: true });
+        setAccessToken(data.accessToken);
+        return normalizeUser(data.user);
     },
 
-    logout: (role?: UserRole) => {
-        if (!role) {
-            // Logout from whichever session exists (used by current user)
-            localStorage.removeItem(KEY_PARENT);
-            localStorage.removeItem(KEY_VET);
-        } else {
-            localStorage.removeItem(keyForRole(role));
+    logout: async () => {
+        try {
+            await axios.post('/api/auth/logout', {}, { withCredentials: true });
+        } catch { /* ignore */ }
+        setAccessToken(null);
+    },
+
+    // Called on app load to restore session from the httpOnly refresh cookie
+    checkSession: async (): Promise<User | null> => {
+        try {
+            const { data } = await axios.post('/api/auth/refresh', {}, { withCredentials: true });
+            setAccessToken(data.accessToken);
+
+            // Fetch current user profile
+            const { data: userData } = await axios.get('/api/auth/me', {
+                headers: { Authorization: `Bearer ${data.accessToken}` },
+                withCredentials: true,
+            });
+            return normalizeUser(userData.user);
+        } catch {
+            setAccessToken(null);
+            return null;
         }
     },
 
     getCurrentUser: (): User | null => {
-        // Return any active session (for checkSession on app load)
-        const parent = localStorage.getItem(KEY_PARENT);
-        const vet = localStorage.getItem(KEY_VET);
-        // Prefer the most recently set one — use whichever exists (single tab scenario)
-        return parent ? JSON.parse(parent) : vet ? JSON.parse(vet) : null;
+        // No longer used for session - use checkSession instead
+        return null;
     },
 
-    getParentSession: (): User | null => {
-        const stored = localStorage.getItem(KEY_PARENT);
-        return stored ? JSON.parse(stored) : null;
-    },
-
-    getVetSession: (): User | null => {
-        const stored = localStorage.getItem(KEY_VET);
-        return stored ? JSON.parse(stored) : null;
-    },
-
-    updateCurrentUser: (user: User) => {
-        localStorage.setItem(keyForRole(user.role), JSON.stringify(user));
+    updateCurrentUser: async (updates: Partial<User>): Promise<User> => {
+        const token = getAccessToken();
+        const { data } = await axios.patch('/api/users/me', updates, {
+            headers: { Authorization: `Bearer ${token}` },
+            withCredentials: true,
+        });
+        return normalizeUser(data.user);
     },
 };
+
+// Map backend role enum to frontend role strings
+function normalizeUser(user: any): User {
+    const roleMap: Record<string, UserRole> = {
+        PET_PARENT: 'pet_parent',
+        VET_ADMIN: 'vet_admin',
+        CLINIC_STAFF: 'clinic_staff',
+        ADMIN: 'admin',
+    };
+    return {
+        ...user,
+        role: roleMap[user.role] || user.role,
+        avatar: user.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user.name)}`,
+        city: user.city || '',
+        createdAt: user.createdAt || new Date().toISOString(),
+    };
+}

@@ -16,6 +16,7 @@ import { PublicDirectory } from './pages/public/Directory';
 
 // Auth
 import { Login } from './pages/auth/Login';
+import { Register } from './pages/auth/Register';
 
 // Pet Parent pages
 import { PetParentDashboard } from './pages/pet-parent/Dashboard';
@@ -27,6 +28,9 @@ import { PetParentReminders } from './pages/pet-parent/Reminders';
 import { AIChat } from './pages/pet-parent/AIChat';
 import { VetDirectory } from './pages/pet-parent/VetDirectory';
 import { Profile } from './pages/pet-parent/Profile';
+import { Vaccinations } from './pages/pet-parent/Vaccinations';
+import { Medications } from './pages/pet-parent/Medications';
+import { PetParentMessages } from './pages/pet-parent/Messages';
 
 // Clinic pages
 import { ClinicDashboard } from './pages/clinic/Dashboard';
@@ -35,6 +39,10 @@ import { ClinicAppointments } from './pages/clinic/Appointments';
 import { ClinicReminders } from './pages/clinic/Reminders';
 import { ClinicReports } from './pages/clinic/Reports';
 import { ClinicSettings } from './pages/clinic/Settings';
+import { ClinicConsultation } from './pages/clinic/Consultation';
+import { ClinicInventory } from './pages/clinic/Inventory';
+import { ClinicPayments } from './pages/clinic/Payments';
+import { ClinicMessages } from './pages/clinic/Messages';
 
 function App() {
     const { checkSession } = useAuthStore();
@@ -50,6 +58,7 @@ function App() {
                     {/* Public Routes */}
                     <Route path="/" element={<Landing />} />
                     <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/blog/:slug" element={<BlogPostPage />} />
                     <Route path="/directory" element={<PublicDirectory />} />
@@ -62,6 +71,9 @@ function App() {
                             <Route path="pets/:petId" element={<Pets />} />
                             <Route path="health" element={<HealthVault />} />
                             <Route path="reminders" element={<PetParentReminders />} />
+                            <Route path="vaccinations" element={<Vaccinations />} />
+                            <Route path="medications" element={<Medications />} />
+                            <Route path="messages" element={<PetParentMessages />} />
                             <Route path="ai-chat" element={<AIChat />} />
                             <Route path="vets" element={<VetDirectory />} />
                             <Route path="community" element={<Community />} />
@@ -76,6 +88,10 @@ function App() {
                             <Route index element={<ClinicDashboard />} />
                             <Route path="patients" element={<ClinicPatients />} />
                             <Route path="appointments" element={<ClinicAppointments />} />
+                            <Route path="consultations" element={<ClinicConsultation />} />
+                            <Route path="inventory" element={<ClinicInventory />} />
+                            <Route path="payments" element={<ClinicPayments />} />
+                            <Route path="messages" element={<ClinicMessages />} />
                             <Route path="reminders" element={<ClinicReminders />} />
                             <Route path="reports" element={<ClinicReports />} />
                             <Route path="settings" element={<ClinicSettings />} />

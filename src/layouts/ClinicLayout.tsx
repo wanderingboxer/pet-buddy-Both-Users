@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { LayoutDashboard, Users, Calendar, Bell, Settings, LogOut, FileText, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Users, Calendar, Bell, Settings, LogOut, FileText, Menu, X, Stethoscope, Package, CreditCard, MessageCircle } from 'lucide-react';
 import { clsx } from 'clsx';
 
 export const ClinicLayout = () => {
@@ -20,6 +20,10 @@ export const ClinicLayout = () => {
         { name: 'Dashboard', path: '/clinic', icon: LayoutDashboard },
         { name: 'Patients', path: '/clinic/patients', icon: Users },
         { name: 'Appointments', path: '/clinic/appointments', icon: Calendar },
+        { name: 'Consultations', path: '/clinic/consultations', icon: Stethoscope },
+        { name: 'Inventory', path: '/clinic/inventory', icon: Package },
+        { name: 'Payments', path: '/clinic/payments', icon: CreditCard },
+        { name: 'Messages', path: '/clinic/messages', icon: MessageCircle },
         { name: 'Recall & Reminders', path: '/clinic/reminders', icon: Bell },
         { name: 'Reports', path: '/clinic/reports', icon: FileText },
         { name: 'Settings', path: '/clinic/settings', icon: Settings },

@@ -7,8 +7,9 @@ interface AuthState {
     isLoading: boolean;
     login: (email: string, password: string) => Promise<void>;
     signup: (name: string, email: string, password: string, role: UserRole, city: string) => Promise<void>;
-    logout: () => void;
-    checkSession: () => void;
+    logout: () => Promise<void>;
+    checkSession: () => Promise<void>;
+    updateUser: (updates: Partial<User>) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -37,13 +38,19 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
     },
 
-    logout: () => {
-        authService.logout();
+    logout: async () => {
+        await authService.logout();
         set({ user: null });
     },
 
-    checkSession: () => {
-        const user = authService.getCurrentUser();
+    checkSession: async () => {
+        set({ isLoading: true });
+        const user = await authService.checkSession();
         set({ user, isLoading: false });
-    }
+    },
+
+    updateUser: async (updates) => {
+        const user = await authService.updateCurrentUser(updates);
+        set({ user });
+    },
 }));
