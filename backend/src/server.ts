@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
+import path from 'path';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -109,6 +110,18 @@ io.on('connection', (socket) => {
 
 // Export io for use in routes
 export { io };
+
+// ─── Serve React Frontend in Production ──────────────────────────────────────
+if (process.env.NODE_ENV === 'production') {
+    const frontendDist = path.join(__dirname, '../../dist');
+    app.use(express.static(frontendDist));
+    // All non-API routes → React app (client-side routing)
+    app.get('*', (req, res) => {
+        if (!req.path.startsWith('/api') && !req.path.startsWith('/socket.io')) {
+            res.sendFile(path.join(frontendDist, 'index.html'));
+        }
+    });
+}
 
 // ─── Error Handler ────────────────────────────────────────────────────────────
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
