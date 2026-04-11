@@ -130,8 +130,9 @@ model User {
   ownedClinic      Clinic?         @relation("ClinicOwner")
   clinicStaff      ClinicStaff[]
   createdReminders Reminder[]      @relation("ReminderCreator")
-  communityPosts   CommunityPost[]
-  sentMessages     Message[]       @relation("MessageSender")
+  communityPosts    CommunityPost[]
+  communityComments CommunityComment[] @relation("CommentAuthor")
+  sentMessages      Message[]          @relation("MessageSender")
   receivedMessages Message[]       @relation("MessageReceiver")
   refreshTokens    RefreshToken[]
 }
@@ -487,7 +488,8 @@ model CommunityComment {
   body         String
   createdAt    DateTime @default(now())
 
-  post CommunityPost @relation(fields: [postId], references: [id])
+  post   CommunityPost @relation(fields: [postId], references: [id])
+  author User          @relation("CommentAuthor", fields: [authorUserId], references: [id])
 }
 
 model AdoptionListing {

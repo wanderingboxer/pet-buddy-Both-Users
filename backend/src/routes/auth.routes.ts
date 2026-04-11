@@ -26,7 +26,7 @@ function generateTokens(userId: string, role: string, email: string) {
     const accessToken = jwt.sign(
         { userId, role, email },
         process.env.JWT_ACCESS_SECRET!,
-        { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m' }
+        { expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || '15m') as any }
     );
 
     const refreshToken = crypto.randomBytes(64).toString('hex');
